@@ -1,0 +1,21 @@
+# Decisions
+
+One line each: date · decision · rejected alternative · why.
+
+- 2026-12-02 · Data from UCI #350 (`default of credit card clients.xls`, SHA-256 `30c6be3a…0933`; zip `56c885f8…7602`), downloaded in Sertan's browser · rejected: GitHub or Kaggle mirrors · the build environment cannot reach UCI, and the file must be the one behind the DOI.
+- 2026-12-02 · Renamed PAY_0 → PAY_1 and the target → `default` · rejected: keeping the original names · PAY_0 pairs with BILL_AMT1 and PAY_AMT1 (September); matching indices prevents off-by-one feature bugs.
+- 2026-12-02 · Undocumented codes (EDUCATION 0/5/6, MARRIAGE 0, repayment status −2/0) kept as their own values and flagged · rejected: merging them into "other" now · merging is a modelling choice; WoE binning in week 2 will show whether they behave like a documented code.
+- 2026-12-02 · Repayment status treated month by month, not as one shared ordinal scale · rejected: features such as "worst delay over six months" built on the raw codes · code 1 appears 3,688 times in PAY_1 but at most 28 times in PAY_2–PAY_6, so the months were not coded the same way.
+- 2026-12-02 · 35 duplicate pairs (identical except ID) kept · rejected: dropping them · 60 of the 70 rows have no bills and no payments in six months, which fits distinct inactive clients; re-checked in the sensitivity analysis.
+- 2026-12-02 · Negative bill amounts kept · rejected: clipping to 0 · a negative statement balance is a credit balance after overpayment, not an impossible value.
+- 2026-12-02 · Stratified 60/20/20 dev/validation/test, seed 2026; test IDs hashed into `data/test_ids.sha256` · rejected: cross-validation only · the validation report needs one hold-out that no tuning step has seen.
+- 2026-12-02 · Baselines judged on AUC/Gini/KS, not accuracy · rejected: accuracy · at a 22% default rate "always no default" already scores 0.779.
+- 2026-12-02 · Sex, marital status and age are audit dimensions, never model inputs · rejected: letting IV or the tree decide · a sub-group check means little if the model already uses the attribute; cost is nil for the scorecard (all three have IV < 0.02).
+- 2026-12-02 · Monotone WoE binning written by hand (20 quantile start bins, merge until the default rate is strictly monotone and every bin has ≥ 5% of rows; missing gets its own bin) · rejected: an optimal-binning package · forty lines, no new dependency, every merge can be explained.
+- 2026-12-02 · Repayment-status codes binned as ordered categories; rare codes merge only with a neighbouring code · rejected: numeric WoE on the raw codes · −2, −1 and 0 are not in risk order (−1 defaults more often than 0), so a numeric monotone fit would hide that.
+- 2026-12-02 · PAY_2 dropped although its IV (0.54) is the second highest · rejected: forcing it in · next to PAY_1 its coefficient turns negative (−0.05), and a scorecard cannot give points for being late.
+- 2026-12-02 · Challenger: LightGBM with monotone constraints (credit limit down, utilisation up), 12-point grid, early stopping, all tuned on the validation set · rejected: an unconstrained model · a validator would reject a model that lowers risk as utilisation rises.
+- 2026-12-02 · Hosmer–Lemeshow with df = number of groups · rejected: groups − 2 · the PDs are judged on rows they were not fitted on; in a 400-run simulation with calibrated PDs, groups − 2 rejected 12% of the time at the 5% level and groups rejected 5.5% (`test_model.py` checks the size).
+- 2026-12-02 · Scorecard PDs mapped through score bands (the WoE binning applied to the PD on the validation set: monotone, each band ≥ 5% of rows, PD = observed rate) · rejected: slope/intercept recalibration, which left Hosmer–Lemeshow at p 0.004 because the error is in the shape; and isotonic regression, which also passes but gives the safest validation block, where no one defaulted, a PD of 0.01% · banks run PDs through a master scale of bands anyway.
+- 2026-12-02 · Stability tested with a labelled stress segment (credit limit ≤ 50,000 NT$) · rejected: claiming an out-of-time test · the data covers six months of one cohort.
+- 2026-12-02 · Loss view uses LGD 45% and EAD = latest bill, labelled as assumptions and kept out of the verdict · rejected: dropping the view · managers read cut-offs in money, but the data has neither LGD nor EAD.
