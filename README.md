@@ -1,8 +1,12 @@
 # Credit risk scorecard + bank-style model validation
 
+**Who it is for:** lenders and model-risk teams who must decide whether a credit model is safe to go live, and whether a black-box model earns its extra complexity.
+
 Can a transparent WoE/IV logistic scorecard hold its own against a LightGBM challenger, and does it pass a validation of the kind a bank runs before a model goes live?
 
 **Interactive dashboard:** [setosfk.github.io/projects/credit-risk-validation](https://setosfk.github.io/projects/credit-risk-validation/) · **Full report:** [`reports/validation_report.md`](reports/validation_report.md)
+
+![Interactive dashboard: pick an approval rate and see what each model would do](docs/dashboard.png)
 
 ## Result (test set: 6,000 clients, 22.1% default rate, never used for fitting or tuning)
 
@@ -11,6 +15,8 @@ Can a transparent WoE/IV logistic scorecard hold its own against a LightGBM chal
 | One rule: latest repayment status | 0.423 (0.389–0.457) | 0.403 | – | – |
 | WoE scorecard, 15 characteristics (champion) | 0.560 (0.529–0.589) | 0.426 | 0.1343 | 0.003 |
 | LightGBM, monotone constraints (challenger) | 0.577 (0.546–0.605) | 0.443 | 0.1331 | 0.024 |
+
+![Test Gini with 95% confidence intervals](docs/gini.png)
 
 - **The challenger wins on paper, barely in practice.** DeLong p = 0.027 for the AUC gap, but at approval rates of 50–90% LightGBM rejects at most 1.9 pp more of the defaults, and at 80% approval it rejects 0.8 pp fewer.
 - **The scorecard's weak point is calibration, not ranking.** Hosmer–Lemeshow rejects its PDs (p 0.003): too high for the safest clients (decile 2: 9.4% predicted, 6.2% observed), too low in deciles 5–6. Mapping scores to PDs through 10 score bands fitted on the validation set fixes it (p 0.771) without changing the ranking.
